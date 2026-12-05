@@ -1,0 +1,1577 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Mokka Laden">
+  <meta name="theme-color" content="#F2F2F7">
+  <title>Mokka Laden – Ladezeit-Rechner</title>
+
+  <style>
+    /* iOS-inspiriertes Design-System – komplett offline ohne externe Abhängigkeiten */
+    :root {
+      --bg: #F2F2F7;
+      --card: #FFFFFF;
+      --text: #1C1C1E;
+      --text-secondary: #6C6C70;
+      --text-tertiary: #8E8E93;
+      --border: #E5E5EA;
+      --accent: #34C759;
+      --accent-dark: #248A3D;
+      --accent-soft: #E8F8ED;
+      --blue: #007AFF;
+      --blue-soft: #E5F1FF;
+      --orange: #FF9500;
+      --orange-soft: #FFF4E5;
+      --red: #FF3B30;
+      --red-soft: #FFEBEA;
+      --shadow: 0 2px 12px rgba(0, 0, 0, 0.05);
+      --radius-lg: 20px;
+      --radius-md: 14px;
+      --radius-sm: 10px;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    body {
+      padding: calc(16px + env(safe-area-inset-top)) 16px calc(32px + env(safe-area-inset-bottom)) 16px;
+      display: flex;
+      justify-content: center;
+    }
+
+    .app-container {
+      width: 100%;
+      max-width: 480px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* Header */
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 4px 2px;
+    }
+
+    .header-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .app-badge {
+      width: 38px;
+      height: 38px;
+      border-radius: 11px;
+      background: linear-gradient(135deg, #34C759 0%, #20A745 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 10px rgba(52, 199, 89, 0.28);
+      flex-shrink: 0;
+    }
+
+    .header h1 {
+      margin: 0;
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.4px;
+      line-height: 1.15;
+    }
+
+    .header-sub {
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    .icon-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      border: none;
+      background: var(--card);
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: var(--shadow);
+      cursor: pointer;
+      transition: transform 0.15s ease, background-color 0.15s ease;
+    }
+
+    .icon-btn:active {
+      transform: scale(0.92);
+      background: #E5E5EA;
+    }
+
+    /* Segmented Control (iOS Tabs) */
+    .segmented-control {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: #E3E3E8;
+      padding: 3px;
+      border-radius: 12px;
+      gap: 3px;
+    }
+
+    .segment-btn {
+      border: none;
+      background: transparent;
+      padding: 9px 12px;
+      border-radius: 9px;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .segment-btn.active {
+      background: var(--card);
+      color: var(--text);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+    }
+
+    /* Cards */
+    .card {
+      background: var(--card);
+      border-radius: var(--radius-lg);
+      padding: 18px;
+      box-shadow: var(--shadow);
+    }
+
+    .card-title {
+      font-size: 13px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      color: var(--text-secondary);
+      margin: 0 0 14px 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    /* Input Controls */
+    .field-group {
+      margin-bottom: 18px;
+    }
+
+    .field-group:last-child {
+      margin-bottom: 0;
+    }
+
+    .field-label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 15px;
+      font-weight: 600;
+      margin-bottom: 10px;
+      color: var(--text);
+    }
+
+    .time-row {
+      display: flex;
+      gap: 10px;
+      align-items: stretch;
+    }
+
+    .time-input {
+      flex: 1;
+      height: 48px;
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 0 14px;
+      font-size: 20px;
+      font-weight: 700;
+      font-family: inherit;
+      color: var(--text);
+      background: #F9F9FB;
+      text-align: center;
+      appearance: none;
+      -webkit-appearance: none;
+    }
+
+    .time-input:focus {
+      outline: none;
+      border-color: var(--accent);
+      background: #FFFFFF;
+    }
+
+    .btn-now {
+      height: 48px;
+      padding: 0 20px;
+      border: none;
+      border-radius: var(--radius-md);
+      background: var(--blue-soft);
+      color: var(--blue);
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.12s ease, background-color 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .btn-now:active {
+      transform: scale(0.95);
+      background: #D0E5FF;
+    }
+
+    /* SoC Slider */
+    .soc-value-badge {
+      font-size: 24px;
+      font-weight: 800;
+      color: var(--accent-dark);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .slider-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .step-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      border: none;
+      background: #F2F2F7;
+      color: var(--text);
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: transform 0.1s ease, background-color 0.15s ease;
+    }
+
+    .step-btn:active {
+      transform: scale(0.92);
+      background: #E5E5EA;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 10px;
+      border-radius: 999px;
+      background: #E5E5EA;
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: #FFFFFF;
+      border: 2px solid var(--accent);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+      cursor: pointer;
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: #FFFFFF;
+      border: 2px solid var(--accent);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+      cursor: pointer;
+    }
+
+    /* Mode Pills */
+    .mode-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .mode-pill {
+      flex: 1 1 calc(50% - 8px);
+      min-width: 120px;
+      padding: 11px 10px;
+      border-radius: var(--radius-md);
+      border: 1.5px solid var(--border);
+      background: #F9F9FB;
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.15s ease;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+    }
+
+    .mode-pill .pill-sub {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text-secondary);
+    }
+
+    .mode-pill.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent-dark);
+    }
+
+    .mode-pill.active .pill-sub {
+      color: var(--accent-dark);
+      opacity: 0.85;
+    }
+
+    .mode-pill:active {
+      transform: scale(0.97);
+    }
+
+    /* Live Status Card */
+    .live-card {
+      background: linear-gradient(180deg, #FFFFFF 0%, #F4FBF6 100%);
+      border: 1.5px solid #CBEFD6;
+    }
+
+    .live-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+
+    .live-dot-wrap {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--accent-dark);
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+
+    .live-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--accent);
+      animation: pulse 1.8s infinite;
+    }
+
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 rgba(52, 199, 89, 0.55); }
+      70% { box-shadow: 0 0 0 8px rgba(52, 199, 89, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(52, 199, 89, 0); }
+    }
+
+    .live-soc-main {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+
+    .live-soc-big {
+      font-size: 40px;
+      font-weight: 800;
+      letter-spacing: -1px;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+    }
+
+    .live-soc-big span {
+      font-size: 18px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-right: 4px;
+    }
+
+    .live-power-tag {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--accent-dark);
+      background: var(--accent-soft);
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    .battery-bar-track {
+      width: 100%;
+      height: 16px;
+      background: #E5E5EA;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 14px;
+      position: relative;
+    }
+
+    .battery-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #34C759 0%, #30D158 100%);
+      border-radius: 999px;
+      transition: width 0.5s ease;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .battery-bar-fill::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: -100%;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.35), transparent);
+      animation: shimmer 2.2s infinite;
+    }
+
+    @keyframes shimmer {
+      100% { left: 100%; }
+    }
+
+    .live-stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .stat-box {
+      background: #FFFFFF;
+      border: 1px solid #E8ECE9;
+      border-radius: 12px;
+      padding: 10px 8px;
+      text-align: center;
+    }
+
+    .stat-label {
+      font-size: 11px;
+      color: var(--text-secondary);
+      margin-bottom: 3px;
+    }
+
+    .stat-val {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .parking-banner {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: var(--blue-soft);
+      color: #0056B3;
+      font-size: 13px;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .parking-banner.warning {
+      background: var(--orange-soft);
+      color: #B25E00;
+    }
+
+    .parking-banner.danger {
+      background: var(--red-soft);
+      color: #C41E15;
+    }
+
+    /* Forecast List */
+    .forecast-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .forecast-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 13px 14px;
+      border-radius: var(--radius-md);
+      background: #F9F9FB;
+      border: 1.5px solid transparent;
+      gap: 10px;
+      transition: all 0.2s ease;
+    }
+
+    .forecast-row.recommended {
+      background: var(--accent-soft);
+      border-color: #A8E6B8;
+    }
+
+    .forecast-row.reached {
+      opacity: 0.6;
+      background: #F4F4F6;
+    }
+
+    .forecast-left {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .forecast-target-line {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+
+    .target-pct {
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+    }
+
+    .badge-green {
+      background: var(--accent);
+      color: #FFFFFF;
+    }
+
+    .badge-reached {
+      background: #E5E5EA;
+      color: var(--text-secondary);
+    }
+
+    .badge-parking {
+      background: var(--orange-soft);
+      color: #B25E00;
+    }
+
+    .forecast-meta {
+      font-size: 12px;
+      color: var(--text-secondary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .forecast-right {
+      text-align: right;
+      flex-shrink: 0;
+    }
+
+    .forecast-time {
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .forecast-duration {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-top: 2px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .forecast-row.recommended .forecast-duration {
+      color: var(--accent-dark);
+    }
+
+    /* kWh Converter View */
+    .kwh-input-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .kwh-number-input {
+      flex: 1;
+      height: 52px;
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-md);
+      font-size: 24px;
+      font-weight: 800;
+      text-align: center;
+      color: var(--text);
+      background: #F9F9FB;
+      font-family: inherit;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .kwh-number-input:focus {
+      outline: none;
+      border-color: var(--accent);
+      background: #FFFFFF;
+    }
+
+    .kwh-result-box {
+      margin-top: 16px;
+      padding: 18px;
+      border-radius: var(--radius-md);
+      background: linear-gradient(180deg, #F4FBF6 0%, #E8F8ED 100%);
+      border: 1.5px solid #CBEFD6;
+      text-align: center;
+    }
+
+    .kwh-result-label {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--accent-dark);
+      margin-bottom: 4px;
+    }
+
+    .kwh-result-pct {
+      font-size: 46px;
+      font-weight: 800;
+      color: var(--text);
+      letter-spacing: -1.5px;
+      line-height: 1.1;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .kwh-result-sub {
+      font-size: 13px;
+      color: var(--text-secondary);
+      margin-top: 6px;
+    }
+
+    .kwh-targets-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .kwh-target-card {
+      background: #FFFFFF;
+      border-radius: 12px;
+      padding: 12px;
+      border: 1px solid #DCEEE1;
+      text-align: center;
+    }
+
+    /* Settings Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.4);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      z-index: 100;
+      padding: 12px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-sheet {
+      width: 100%;
+      max-width: 480px;
+      background: var(--card);
+      border-radius: 24px;
+      padding: 20px 20px calc(20px + env(safe-area-inset-bottom)) 20px;
+      box-shadow: 0 -4px 30px rgba(0, 0, 0, 0.15);
+      animation: slideUp 0.22s ease-out;
+    }
+
+    @keyframes slideUp {
+      from { transform: translateY(30px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 18px;
+    }
+
+    .modal-header h2 {
+      margin: 0;
+      font-size: 19px;
+      font-weight: 700;
+    }
+
+    .settings-input {
+      width: 100%;
+      height: 46px;
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 0 14px;
+      font-size: 17px;
+      font-weight: 600;
+      font-family: inherit;
+      color: var(--text);
+      background: #F9F9FB;
+    }
+
+    .settings-hint {
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-top: 6px;
+      line-height: 1.35;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 10px;
+      margin-top: 20px;
+    }
+
+    .btn-primary {
+      flex: 1;
+      height: 48px;
+      border: none;
+      border-radius: 14px;
+      background: var(--accent);
+      color: #FFFFFF;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-secondary {
+      height: 48px;
+      padding: 0 16px;
+      border: none;
+      border-radius: 14px;
+      background: #F2F2F7;
+      color: var(--text);
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .footer-note {
+      text-align: center;
+      font-size: 12px;
+      color: var(--text-tertiary);
+      padding: 4px 8px;
+      line-height: 1.4;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app-container">
+    <!-- Header -->
+    <header class="header">
+      <div class="header-title-wrap">
+        <div class="app-badge" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+          </svg>
+        </div>
+        <div>
+          <h1>Mokka Laden</h1>
+          <div class="header-sub" id="headerSub">42,5 kWh nutzbar · 40,5 ct/kWh</div>
+        </div>
+      </div>
+      <button class="icon-btn" id="openSettingsBtn" aria-label="Einstellungen öffnen" title="Einstellungen">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3"></circle>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+        </svg>
+      </button>
+    </header>
+
+    <!-- Tab Umschalter -->
+    <div class="segmented-control" role="tablist">
+      <button class="segment-btn active" id="tabTimeBtn" role="tab" aria-selected="true">Ladezeit-Rechner</button>
+      <button class="segment-btn" id="tabKwhBtn" role="tab" aria-selected="false">kWh aus Lade-App</button>
+    </div>
+
+    <!-- Gemeinsamer Eingabebereich -->
+    <section class="card">
+      <!-- Startzeit (nur im Zeit-Rechner sichtbar) -->
+      <div class="field-group" id="startTimeGroup">
+        <div class="field-label">
+          <span>Angesteckt um</span>
+          <span style="font-size:12px; font-weight:500; color:var(--text-secondary);" id="clockNowLabel"></span>
+        </div>
+        <div class="time-row">
+          <input type="time" id="startTimeInput" class="time-input" aria-label="Startzeit">
+          <button type="button" id="nowBtn" class="btn-now">Jetzt</button>
+        </div>
+      </div>
+
+      <!-- Start-Ladestand -->
+      <div class="field-group">
+        <div class="field-label">
+          <span>Start-Ladestand</span>
+          <span class="soc-value-badge" id="startSocDisplay">25 %</span>
+        </div>
+        <div class="slider-row">
+          <button type="button" class="step-btn" id="socMinusBtn" aria-label="5 Prozent weniger">-5</button>
+          <input type="range" id="startSocSlider" min="0" max="95" step="1" value="25" aria-label="Start-Ladestand in Prozent">
+          <button type="button" class="step-btn" id="socPlusBtn" aria-label="5 Prozent mehr">+5</button>
+        </div>
+      </div>
+
+      <!-- Ladesäule / Wetter -->
+      <div class="field-group">
+        <div class="field-label">
+          <span>Ladesäule &amp; Wetter</span>
+        </div>
+        <div class="mode-grid" id="modeGrid">
+          <button type="button" class="mode-pill active" data-mode="dc50_cold">
+            <span>50 kW DC · Kalt</span>
+            <span class="pill-sub">Winter / &lt; 10 °C</span>
+          </button>
+          <button type="button" class="mode-pill" data-mode="dc50_warm">
+            <span>50 kW DC · Warm</span>
+            <span class="pill-sub">Normal / Sommer</span>
+          </button>
+          <button type="button" class="mode-pill" data-mode="dc100">
+            <span>100 kW DC</span>
+            <span class="pill-sub">Schnelllader</span>
+          </button>
+          <button type="button" class="mode-pill" data-mode="ac11">
+            <span>11 kW AC</span>
+            <span class="pill-sub">Wallbox / Ladesäule</span>
+          </button>
+          <button type="button" class="mode-pill" data-mode="ac8a" style="flex-basis: 100%;">
+            <span>8A Ladeziegel</span>
+            <span class="pill-sub">Haushaltssteckdose (~1,8 kW)</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ANSICHT 1: ZEIT-RECHNER -->
+    <div id="timeView" style="display:flex; flex-direction:column; gap:16px;">
+      <!-- Live-Status-Karte -->
+      <section class="card live-card hidden" id="liveCard">
+        <div class="live-header">
+          <div class="live-dot-wrap">
+            <span class="live-dot"></span>
+            <span>Lädt aktuell (Schätzung)</span>
+          </div>
+          <span class="live-power-tag" id="livePowerTag">~38 kW</span>
+        </div>
+
+        <div class="live-soc-main">
+          <div class="live-soc-big"><span>ca.</span><strong id="liveSocVal">64</strong> %</div>
+        </div>
+
+        <div class="battery-bar-track">
+          <div class="battery-bar-fill" id="liveBarFill" style="width: 64%;"></div>
+        </div>
+
+        <div class="live-stats-grid">
+          <div class="stat-box">
+            <div class="stat-label">Ladedauer</div>
+            <div class="stat-val" id="liveElapsedVal">24 Min.</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Ab Säule</div>
+            <div class="stat-val" id="liveKwhVal">15,2 kWh</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Kosten ca.</div>
+            <div class="stat-val" id="liveCostVal">6,16 €</div>
+          </div>
+        </div>
+
+        <div class="parking-banner hidden" id="parkingBanner">
+          <span id="parkingText">Parkscheibe: 16:30 → bis 18:30 Uhr</span>
+          <strong id="parkingRemain">noch 96 Min.</strong>
+        </div>
+      </section>
+
+      <!-- Prognose-Liste -->
+      <section class="card">
+        <h2 class="card-title">
+          <span>Voraussichtliche Ladezeiten</span>
+          <span id="forecastModeLabel" style="font-weight:500; text-transform:none;">50 kW DC · Kalt</span>
+        </h2>
+        <div class="forecast-list" id="forecastList">
+          <!-- Wird per JS befüllt -->
+        </div>
+      </section>
+    </div>
+
+    <!-- ANSICHT 2: KWH UMRECHNEN -->
+    <section class="card hidden" id="kwhView">
+      <h2 class="card-title">
+        <span>Geladene kWh aus Lade-App</span>
+        <span id="kwhEffLabel" style="font-weight:500; text-transform:none;">Wirkungsgrad ~92 %</span>
+      </h2>
+
+      <div class="kwh-input-row">
+        <button type="button" class="step-btn" id="kwhMinusBtn" aria-label="0,5 kWh weniger">-0,5</button>
+        <input type="number" id="kwhAppInput" class="kwh-number-input" min="0" max="60" step="0.1" value="15.0" inputmode="decimal" aria-label="Geladene kWh">
+        <button type="button" class="step-btn" id="kwhPlusBtn" aria-label="0,5 kWh mehr">+0,5</button>
+      </div>
+
+      <div class="kwh-result-box">
+        <div class="kwh-result-label">Geschätzter aktueller Akkustand</div>
+        <div class="kwh-result-pct" id="kwhResultPct">57 %</div>
+        <div class="kwh-result-sub" id="kwhResultSub">+32 % geladen · Kosten: 6,08 €</div>
+
+        <div class="kwh-targets-grid">
+          <div class="kwh-target-card">
+            <div class="stat-label">Noch bis 80 %</div>
+            <div class="stat-val" id="kwhTo80">10,4 kWh</div>
+          </div>
+          <div class="kwh-target-card">
+            <div class="stat-label">Noch bis 100 %</div>
+            <div class="stat-val" id="kwhTo100">19,6 kWh</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="footer-note">
+      Opel Mokka-e (50 kWh) · Richtwerte inkl. typischer Ladeverluste &amp; abflachender Ladekurve ab ~77 %.
+    </div>
+  </div>
+
+  <!-- Einstellungen Modal -->
+  <div class="modal-backdrop" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h2 id="settingsTitle">Einstellungen</h2>
+        <button type="button" class="icon-btn" id="closeSettingsBtn" aria-label="Schließen">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <div class="field-group">
+        <label class="field-label" for="capacityInput">Nutzbare Akkukapazität (kWh)</label>
+        <input type="number" id="capacityInput" class="settings-input" step="0.1" min="25" max="55" inputmode="decimal">
+        <div class="settings-hint">Standard: 42,5 kWh (entspricht ca. 93 % SoH beim 2021er Mokka-e).</div>
+      </div>
+
+      <div class="field-group">
+        <label class="field-label" for="priceInput">Strompreis (ct/kWh)</label>
+        <input type="number" id="priceInput" class="settings-input" step="0.1" min="0" max="150" inputmode="decimal">
+        <div class="settings-hint">Standard: 40,5 ct/kWh (Stadt- und Überlandwerke Lübben).</div>
+      </div>
+
+      <div class="btn-row">
+        <button type="button" class="btn-secondary" id="resetSettingsBtn">Zurücksetzen</button>
+        <button type="button" class="btn-primary" id="saveSettingsBtn">Speichern</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // =========================================================================
+      // 1. Apple Touch Icon dynamisch per Canvas generieren (grünes Blitz-Icon)
+      // =========================================================================
+      function generateAppleTouchIcon() {
+        try {
+          const canvas = document.createElement('canvas');
+          canvas.width = 180;
+          canvas.height = 180;
+          const ctx = canvas.getContext('2d');
+          if (!ctx) return;
+
+          // Grüner Verlaufshintergrund
+          const grad = ctx.createLinearGradient(0, 0, 180, 180);
+          grad.addColorStop(0, '#34C759');
+          grad.addColorStop(1, '#1E9E40');
+          ctx.fillStyle = grad;
+          ctx.fillRect(0, 0, 180, 180);
+
+          // Dezenter heller Batterie-Rahmen
+          ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+          ctx.lineWidth = 8;
+          ctx.beginPath();
+          ctx.roundRect(34, 46, 102, 88, 18);
+          ctx.stroke();
+
+          ctx.fillStyle = 'rgba(255,255,255,0.28)';
+          ctx.beginPath();
+          ctx.roundRect(142, 74, 12, 32, 6);
+          ctx.fill();
+
+          // Weißer Blitz in der Mitte
+          ctx.fillStyle = '#FFFFFF';
+          ctx.beginPath();
+          ctx.moveTo(96, 36);
+          ctx.lineTo(54, 98);
+          ctx.lineTo(86, 98);
+          ctx.lineTo(76, 144);
+          ctx.lineTo(124, 80);
+          ctx.lineTo(90, 80);
+          ctx.closePath();
+          ctx.fill();
+
+          const link = document.createElement('link');
+          link.rel = 'apple-touch-icon';
+          link.href = canvas.toDataURL('image/png');
+          document.head.appendChild(link);
+        } catch (e) {
+          // Ignorieren, falls Canvas eingeschränkt ist
+        }
+      }
+
+      // =========================================================================
+      // 2. Ladekurven-Definitionen (Netto-Leistung im Akku & Wirkungsgrad)
+      // =========================================================================
+      const MODES = {
+        dc50_cold: {
+          label: '50 kW DC · Kalt',
+          efficiency: 0.92,
+          isDC: true,
+          is50kW: true,
+          getNetPowerKw: (soc) => {
+            if (soc < 40) return 32;
+            if (soc < 77) return 38;
+            if (soc < 85) return 25;
+            if (soc < 90) return 18;
+            if (soc < 95) return 12;
+            return 7;
+          }
+        },
+        dc50_warm: {
+          label: '50 kW DC · Warm',
+          efficiency: 0.94,
+          isDC: true,
+          is50kW: true,
+          getNetPowerKw: (soc) => {
+            if (soc < 77) return 46;
+            if (soc < 85) return 30;
+            if (soc < 90) return 21;
+            if (soc < 95) return 14;
+            return 8;
+          }
+        },
+        dc100: {
+          label: '100 kW DC',
+          efficiency: 0.94,
+          isDC: true,
+          is50kW: false,
+          getNetPowerKw: (soc) => {
+            if (soc < 27) return 90;
+            if (soc < 55) return 72;
+            if (soc < 77) return 52;
+            if (soc < 85) return 26;
+            if (soc < 90) return 20;
+            if (soc < 95) return 14;
+            return 7;
+          }
+        },
+        ac11: {
+          label: '11 kW AC',
+          efficiency: 0.91,
+          isDC: false,
+          is50kW: false,
+          getNetPowerKw: (soc) => (soc < 95 ? 10.1 : 6.0)
+        },
+        ac8a: {
+          label: '8A Ladeziegel',
+          efficiency: 0.85,
+          isDC: false,
+          is50kW: false,
+          getNetPowerKw: (soc) => (soc < 95 ? 1.55 : 1.1)
+        }
+      };
+
+      const DEFAULTS = {
+        usableCapacity: 42.5,
+        priceCt: 40.5,
+        startSoc: 25,
+        mode: 'dc50_cold',
+        kwhApp: 15.0,
+        activeTab: 'time'
+      };
+
+      const STORAGE_KEY = 'mokka_laden_state_v1';
+      const TARGET_LEVELS = [70, 80, 85, 90, 95, 100];
+
+      // =========================================================================
+      // 3. State & Persistence
+      // =========================================================================
+      function formatTimeHHMM(date) {
+        const h = String(date.getHours()).padStart(2, '0');
+        const m = String(date.getMinutes()).padStart(2, '0');
+        return `${h}:${m}`;
+      }
+
+      function loadState() {
+        const fallback = {
+          ...DEFAULTS,
+          startTime: formatTimeHHMM(new Date())
+        };
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return fallback;
+          const parsed = JSON.parse(raw);
+          return {
+            usableCapacity: Number(parsed.usableCapacity) || DEFAULTS.usableCapacity,
+            priceCt: Number.isFinite(Number(parsed.priceCt)) ? Number(parsed.priceCt) : DEFAULTS.priceCt,
+            startSoc: Number.isFinite(Number(parsed.startSoc)) ? Math.max(0, Math.min(95, Number(parsed.startSoc))) : DEFAULTS.startSoc,
+            mode: MODES[parsed.mode] ? parsed.mode : DEFAULTS.mode,
+            startTime: typeof parsed.startTime === 'string' && /^\d{2}:\d{2}$/.test(parsed.startTime) ? parsed.startTime : fallback.startTime,
+            kwhApp: Number.isFinite(Number(parsed.kwhApp)) ? Math.max(0, Number(parsed.kwhApp)) : DEFAULTS.kwhApp,
+            activeTab: parsed.activeTab === 'kwh' ? 'kwh' : 'time'
+          };
+        } catch (e) {
+          return fallback;
+        }
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {
+          // Ignorieren (z. B. privater Modus)
+        }
+      }
+
+      let state = loadState();
+
+      // =========================================================================
+      // 4. DOM-Referenzen
+      // =========================================================================
+      const el = {
+        headerSub: document.getElementById('headerSub'),
+        tabTimeBtn: document.getElementById('tabTimeBtn'),
+        tabKwhBtn: document.getElementById('tabKwhBtn'),
+        timeView: document.getElementById('timeView'),
+        kwhView: document.getElementById('kwhView'),
+        startTimeGroup: document.getElementById('startTimeGroup'),
+        startTimeInput: document.getElementById('startTimeInput'),
+        clockNowLabel: document.getElementById('clockNowLabel'),
+        nowBtn: document.getElementById('nowBtn'),
+        startSocDisplay: document.getElementById('startSocDisplay'),
+        startSocSlider: document.getElementById('startSocSlider'),
+        socMinusBtn: document.getElementById('socMinusBtn'),
+        socPlusBtn: document.getElementById('socPlusBtn'),
+        modeGrid: document.getElementById('modeGrid'),
+        liveCard: document.getElementById('liveCard'),
+        livePowerTag: document.getElementById('livePowerTag'),
+        liveSocVal: document.getElementById('liveSocVal'),
+        liveBarFill: document.getElementById('liveBarFill'),
+        liveElapsedVal: document.getElementById('liveElapsedVal'),
+        liveKwhVal: document.getElementById('liveKwhVal'),
+        liveCostVal: document.getElementById('liveCostVal'),
+        parkingBanner: document.getElementById('parkingBanner'),
+        parkingText: document.getElementById('parkingText'),
+        parkingRemain: document.getElementById('parkingRemain'),
+        forecastModeLabel: document.getElementById('forecastModeLabel'),
+        forecastList: document.getElementById('forecastList'),
+        kwhEffLabel: document.getElementById('kwhEffLabel'),
+        kwhAppInput: document.getElementById('kwhAppInput'),
+        kwhMinusBtn: document.getElementById('kwhMinusBtn'),
+        kwhPlusBtn: document.getElementById('kwhPlusBtn'),
+        kwhResultPct: document.getElementById('kwhResultPct'),
+        kwhResultSub: document.getElementById('kwhResultSub'),
+        kwhTo80: document.getElementById('kwhTo80'),
+        kwhTo100: document.getElementById('kwhTo100'),
+        openSettingsBtn: document.getElementById('openSettingsBtn'),
+        closeSettingsBtn: document.getElementById('closeSettingsBtn'),
+        settingsModal: document.getElementById('settingsModal'),
+        capacityInput: document.getElementById('capacityInput'),
+        priceInput: document.getElementById('priceInput'),
+        resetSettingsBtn: document.getElementById('resetSettingsBtn'),
+        saveSettingsBtn: document.getElementById('saveSettingsBtn')
+      };
+
+      // =========================================================================
+      // 5. Berechnungslogik (1-%-Schritt-Simulation & Tageswechsel)
+      // =========================================================================
+
+      /**
+       * Berechnet die Startzeit als Date-Objekt relativ zu "jetzt".
+       * Berücksichtigt Tageswechsel (z. B. Start 23:30, jetzt 00:15 -> gestern 23:30).
+       */
+      function resolveStartDate(timeStr, now) {
+        const [h, m] = timeStr.split(':').map(Number);
+        const start = new Date(now.getFullYear(), now.getMonth(), now.getDate(), h, m, 0, 0);
+        const diffMin = (now.getTime() - start.getTime()) / 60000;
+
+        // Wenn Startzeit mehr als 6 Stunden in der Zukunft liegt, war vermutlich gestern gemeint (Mitternachtswechsel)
+        if (diffMin < -360) {
+          start.setDate(start.getDate() - 1);
+        }
+        return start;
+      }
+
+      /**
+       * Simuliert das Laden von startSoc bis 100 % in 1-%-Schritten.
+       * Gibt ein Array mit kumulierten Minuten pro Prozentpunkt zurück.
+       */
+      function simulateCharging(startSoc, modeKey, usableCapacity) {
+        const mode = MODES[modeKey];
+        const kwhPerPercent = usableCapacity / 100;
+        const minutesAtSoc = {};
+        minutesAtSoc[startSoc] = 0;
+
+        let totalMin = 0;
+        for (let soc = startSoc; soc < 100; soc++) {
+          const powerKw = mode.getNetPowerKw(soc);
+          const stepMin = (kwhPerPercent / powerKw) * 60;
+          totalMin += stepMin;
+          minutesAtSoc[soc + 1] = totalMin;
+        }
+        return { minutesAtSoc, totalMin };
+      }
+
+      /**
+       * Ermittelt den geschätzten SoC nach einer bestimmten Anzahl vergangener Minuten.
+       */
+      function estimateSocAtElapsed(startSoc, elapsedMin, modeKey, usableCapacity) {
+        if (elapsedMin <= 0) return { soc: startSoc, powerKw: MODES[modeKey].getNetPowerKw(startSoc) };
+        const mode = MODES[modeKey];
+        const kwhPerPercent = usableCapacity / 100;
+
+        let accMin = 0;
+        for (let soc = startSoc; soc < 100; soc++) {
+          const powerKw = mode.getNetPowerKw(soc);
+          const stepMin = (kwhPerPercent / powerKw) * 60;
+          if (accMin + stepMin >= elapsedMin) {
+            const frac = (elapsedMin - accMin) / stepMin;
+            return { soc: soc + frac, powerKw };
+          }
+          accMin += stepMin;
+        }
+        return { soc: 100, powerKw: 0 };
+      }
+
+      function formatDuration(minutes) {
+        const mins = Math.max(0, Math.round(minutes));
+        if (mins < 60) return `${mins} Min.`;
+        const h = Math.floor(mins / 60);
+        const m = mins % 60;
+        return m === 0 ? `${h} Std.` : `${h} Std. ${m} Min.`;
+      }
+
+      function formatDecimal(val, digits = 1) {
+        return val.toFixed(digits).replace('.', ',');
+      }
+
+      function formatEuro(val) {
+        return `${val.toFixed(2).replace('.', ',')} €`;
+      }
+
+      // =========================================================================
+      // 6. UI-Rendering
+      // =========================================================================
+      function renderAll() {
+        const now = new Date();
+        const mode = MODES[state.mode];
+
+        // Header-Info
+        el.headerSub.textContent = `${formatDecimal(state.usableCapacity, 1)} kWh nutzbar · ${formatDecimal(state.priceCt, 1)} ct/kWh`;
+        el.clockNowLabel.textContent = `Jetzt: ${formatTimeHHMM(now)} Uhr`;
+
+        // Eingaben synchronisieren
+        el.startTimeInput.value = state.startTime;
+        el.startSocSlider.value = state.startSoc;
+        el.startSocDisplay.textContent = `${state.startSoc} %`;
+        el.forecastModeLabel.textContent = mode.label;
+        el.kwhEffLabel.textContent = `Wirkungsgrad ~${Math.round(mode.efficiency * 100)} %`;
+
+        // Aktiven Mode-Pill markieren
+        el.modeGrid.querySelectorAll('.mode-pill').forEach((btn) => {
+          btn.classList.toggle('active', btn.dataset.mode === state.mode);
+        });
+
+        // Tabs umschalten
+        const isTimeTab = state.activeTab === 'time';
+        el.tabTimeBtn.classList.toggle('active', isTimeTab);
+        el.tabTimeBtn.setAttribute('aria-selected', String(isTimeTab));
+        el.tabKwhBtn.classList.toggle('active', !isTimeTab);
+        el.tabKwhBtn.setAttribute('aria-selected', String(!isTimeTab));
+        el.timeView.classList.toggle('hidden', !isTimeTab);
+        el.startTimeGroup.classList.toggle('hidden', !isTimeTab);
+        el.kwhView.classList.toggle('hidden', isTimeTab);
+
+        // Zeit-Simulation
+        const startDate = resolveStartDate(state.startTime, now);
+        const elapsedMin = (now.getTime() - startDate.getTime()) / 60000;
+        const sim = simulateCharging(state.startSoc, state.mode, state.usableCapacity);
+        const liveEst = estimateSocAtElapsed(state.startSoc, elapsedMin, state.mode, state.usableCapacity);
+
+        // Live-Karte anzeigen, wenn Startzeit in der Vergangenheit liegt und Ladung < 100 %
+        const isLive = elapsedMin > 0 && liveEst.soc < 99.95;
+        el.liveCard.classList.toggle('hidden', !isLive);
+
+        if (isLive) {
+          const roundedSoc = Math.min(99, Math.round(liveEst.soc));
+          const netKwhAdded = ((liveEst.soc - state.startSoc) / 100) * state.usableCapacity;
+          const grossKwhAdded = netKwhAdded / mode.efficiency;
+          const cost = grossKwhAdded * (state.priceCt / 100);
+
+          el.liveSocVal.textContent = String(roundedSoc);
+          el.liveBarFill.style.width = `${Math.max(2, Math.min(100, liveEst.soc))}%`;
+          el.livePowerTag.textContent = `~${formatDecimal(liveEst.powerKw, liveEst.powerKw < 10 ? 1 : 0)} kW`;
+          el.liveElapsedVal.textContent = formatDuration(elapsedMin);
+          el.liveKwhVal.textContent = `${formatDecimal(grossKwhAdded, 1)} kWh`;
+          el.liveCostVal.textContent = formatEuro(cost);
+
+          // Parkscheiben-Info bei DC-Laden (2 Std. = 120 Min.)
+          if (mode.isDC) {
+            const parkEnd = new Date(startDate.getTime() + 120 * 60000);
+            const remainParkMin = Math.round(120 - elapsedMin);
+            el.parkingBanner.classList.remove('hidden', 'warning', 'danger');
+            el.parkingText.textContent = `Parkscheibe: ${formatTimeHHMM(startDate)} → ${formatTimeHHMM(parkEnd)} Uhr`;
+
+            if (remainParkMin > 20) {
+              el.parkingRemain.textContent = `noch ${remainParkMin} Min.`;
+            } else if (remainParkMin > 0) {
+              el.parkingBanner.classList.add('warning');
+              el.parkingRemain.textContent = `noch ${remainParkMin} Min.!`;
+            } else {
+              el.parkingBanner.classList.add('danger');
+              el.parkingRemain.textContent = `${Math.abs(remainParkMin)} Min. drüber`;
+            }
+          } else {
+            el.parkingBanner.classList.add('hidden');
+          }
+        }
+
+        // Prognose-Liste rendern
+        renderForecast(startDate, elapsedMin, sim, mode);
+
+        // kWh-Umrechner rendern
+        renderKwhConverter(mode);
+      }
+
+      function renderForecast(startDate, elapsedMin, sim, mode) {
+        const targets = TARGET_LEVELS.filter((t) => t > state.startSoc);
+        el.forecastList.innerHTML = '';
+
+        targets.forEach((target) => {
+          const totalMinFromStart = sim.minutesAtSoc[target];
+          const targetDate = new Date(startDate.getTime() + totalMinFromStart * 60000);
+          const isReached = elapsedMin >= totalMinFromStart;
+          const remainMin = Math.max(0, totalMinFromStart - Math.max(0, elapsedMin));
+
+          const netKwh = ((target - state.startSoc) / 100) * state.usableCapacity;
+          const grossKwh = netKwh / mode.efficiency;
+          const cost = grossKwh * (state.priceCt / 100);
+
+          const isRecommended = target === 80 && !isReached;
+          const overParking = mode.is50kW && totalMinFromStart > 120;
+
+          const row = document.createElement('div');
+          row.className = 'forecast-row' + (isRecommended ? ' recommended' : '') + (isReached ? ' reached' : '');
+
+          let badgesHtml = '';
+          if (target === 80) {
+            badgesHtml += '<span class="badge badge-green">Empfohlen</span>';
+          }
+          if (isReached) {
+            badgesHtml += '<span class="badge badge-reached">✓ Erreicht</span>';
+          }
+          if (overParking && !isReached) {
+            badgesHtml += '<span class="badge badge-parking">über 2 Std. Parkscheibe</span>';
+          }
+
+          let durationText = `gesamt ${formatDuration(totalMinFromStart)}`;
+          if (elapsedMin > 0 && !isReached) {
+            durationText = `in ${formatDuration(remainMin)} · ges. ${formatDuration(totalMinFromStart)}`;
+          } else if (isReached) {
+            durationText = `erledigt (${formatDuration(totalMinFromStart)})`;
+          }
+
+          row.innerHTML = `
+            <div class="forecast-left">
+              <div class="forecast-target-line">
+                <span class="target-pct">${target} %</span>
+                ${badgesHtml}
+              </div>
+              <div class="forecast-meta">+${formatDecimal(grossKwh, 1)} kWh ab Säule · ca. ${formatEuro(cost)}</div>
+            </div>
+            <div class="forecast-right">
+              <div class="forecast-time">${formatTimeHHMM(targetDate)} Uhr</div>
+              <div class="forecast-duration">${durationText}</div>
+            </div>
+          `;
+
+          el.forecastList.appendChild(row);
+        });
+      }
+
+      function renderKwhConverter(mode) {
+        const kwhFromStation = Math.max(0, Number(state.kwhApp) || 0);
+        const netKwhIntoBattery = kwhFromStation * mode.efficiency;
+        const addedPct = (netKwhIntoBattery / state.usableCapacity) * 100;
+        const currentSoc = Math.min(100, state.startSoc + addedPct);
+        const cost = kwhFromStation * (state.priceCt / 100);
+
+        el.kwhResultPct.textContent = `${Math.round(currentSoc)} %`;
+        el.kwhResultSub.textContent = `+${Math.round(Math.min(100 - state.startSoc, addedPct))} % geladen · Kosten: ${formatEuro(cost)}`;
+
+        const remTo80Net = Math.max(0, ((80 - currentSoc) / 100) * state.usableCapacity);
+        const remTo80Gross = remTo80Net / mode.efficiency;
+        el.kwhTo80.textContent = currentSoc >= 80 ? 'Erreicht ✓' : `${formatDecimal(remTo80Gross, 1)} kWh`;
+
+        const remTo100Net = Math.max(0, ((100 - currentSoc) / 100) * state.usableCapacity);
+        const remTo100Gross = remTo100Net / mode.efficiency;
+        el.kwhTo100.textContent = currentSoc >= 100 ? 'Voll ✓' : `${formatDecimal(remTo100Gross, 1)} kWh`;
+      }
+
+      // =========================================================================
+      // 7. Event-Listener
+      // =========================================================================
+      el.tabTimeBtn.addEventListener('click', () => {
+        state.activeTab = 'time';
+        saveState();
+        renderAll();
+      });
+
+      el.tabKwhBtn.addEventListener('click', () => {
+        state.activeTab = 'kwh';
+        el.kwhAppInput.value = state.kwhApp;
+        saveState();
+        renderAll();
+      });
+
+      el.startTimeInput.addEventListener('input', (e) => {
+        if (e.target.value) {
+          state.startTime = e.target.value;
+          saveState();
+          renderAll();
+        }
+      });
+
+      el.nowBtn.addEventListener('click', () => {
+        state.startTime = formatTimeHHMM(new Date());
+        saveState();
+        renderAll();
+      });
+
+      el.startSocSlider.addEventListener('input', (e) => {
+        state.startSoc = Number(e.target.value);
+        saveState();
+        renderAll();
+      });
+
+      el.socMinusBtn.addEventListener('click', () => {
+        state.startSoc = Math.max(0, state.startSoc - 5);
+        saveState();
+        renderAll();
+      });
+
+      el.socPlusBtn.addEventListener('click', () => {
+        state.startSoc = Math.min(95, state.startSoc + 5);
+        saveState();
+        renderAll();
+      });
+
+      el.modeGrid.addEventListener('click', (e) => {
+        const pill = e.target.closest('.mode-pill');
+        if (!pill || !MODES[pill.dataset.mode]) return;
+        state.mode = pill.dataset.mode;
+        saveState();
+        renderAll();
+      });
+
+      el.kwhAppInput.addEventListener('input', (e) => {
+        const val = parseFloat(String(e.target.value).replace(',', '.'));
+        state.kwhApp = Number.isFinite(val) ? Math.max(0, val) : 0;
+        saveState();
+        renderKwhConverter(MODES[state.mode]);
+      });
+
+      el.kwhMinusBtn.addEventListener('click', () => {
+        state.kwhApp = Math.max(0, Math.round((state.kwhApp - 0.5) * 10) / 10);
+        el.kwhAppInput.value = state.kwhApp.toFixed(1);
+        saveState();
+        renderKwhConverter(MODES[state.mode]);
+      });
+
+      el.kwhPlusBtn.addEventListener('click', () => {
+        state.kwhApp = Math.min(60, Math.round((state.kwhApp + 0.5) * 10) / 10);
+        el.kwhAppInput.value = state.kwhApp.toFixed(1);
+        saveState();
+        renderKwhConverter(MODES[state.mode]);
+      });
+
+      // Einstellungen Modal
+      function openSettings() {
+        el.capacityInput.value = state.usableCapacity;
+        el.priceInput.value = state.priceCt;
+        el.settingsModal.classList.add('open');
+      }
+
+      function closeSettings() {
+        el.settingsModal.classList.remove('open');
+      }
+
+      el.openSettingsBtn.addEventListener('click', openSettings);
+      el.closeSettingsBtn.addEventListener('click', closeSettings);
+      el.settingsModal.addEventListener('click', (e) => {
+        if (e.target === el.settingsModal) closeSettings();
+      });
+
+      el.saveSettingsBtn.addEventListener('click', () => {
+        const cap = parseFloat(String(el.capacityInput.value).replace(',', '.'));
+        const price = parseFloat(String(el.priceInput.value).replace(',', '.'));
+        if (Number.isFinite(cap) && cap >= 25 && cap <= 55) {
+          state.usableCapacity = Math.round(cap * 10) / 10;
+        }
+        if (Number.isFinite(price) && price >= 0 && price <= 150) {
+          state.priceCt = Math.round(price * 10) / 10;
+        }
+        saveState();
+        closeSettings();
+        renderAll();
+      });
+
+      el.resetSettingsBtn.addEventListener('click', () => {
+        state.usableCapacity = DEFAULTS.usableCapacity;
+        state.priceCt = DEFAULTS.priceCt;
+        el.capacityInput.value = state.usableCapacity;
+        el.priceInput.value = state.priceCt;
+        saveState();
+        renderAll();
+      });
+
+      // Initialisierung & Live-Timer (alle 10 Sekunden)
+      generateAppleTouchIcon();
+      el.kwhAppInput.value = state.kwhApp.toFixed(1);
+      renderAll();
+      setInterval(renderAll, 10000);
+    })();
+  </script>
+</body>
+</html>
